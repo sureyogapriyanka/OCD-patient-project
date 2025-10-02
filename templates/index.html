@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCD Patient Analysis</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+
+        .btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+
+        .btn:hover {
+            background-color: #45a049;
+        }
+
+        .btn-secondary {
+            background-color: #008CBA;
+        }
+
+        .btn-secondary:hover {
+            background-color: #007B9A;
+        }
+
+        .btn-warning {
+            background-color: #f44336;
+        }
+
+        .btn-warning:hover {
+            background-color: #d32f2f;
+        }
+
+        .results {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e9f7ef;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .error {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+
+        .success {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .loading {
+            display: none;
+            color: #ff9800;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>OCD Patient Dataset Analysis</h1>
+
+        <div>
+            <button class="btn" onclick="loadData()">Load Data</button>
+            <button class="btn" onclick="processData()">Process Data</button>
+            <button class="btn" onclick="trainModel()">Train Model</button>
+            <button class="btn btn-secondary" onclick="getResults()">Get Results</button>
+            <button class="btn btn-warning" onclick="exportResults()">Export Results</button>
+        </div>
+
+        <div id="loading" class="loading">
+            <p>Processing... Please wait</p>
+        </div>
+
+        <div id="results" class="results">
+            <h3>Results</h3>
+            <div id="results-content"></div>
+        </div>
+    </div>
+
+    <script>
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showResults(content, isSuccess = true) {
+            const resultsDiv = document.getElementById('results');
+            const resultsContent = document.getElementById('results-content');
+
+            resultsContent.innerHTML = content;
+            resultsDiv.className = 'results ' + (isSuccess ? 'success' : 'error');
+            resultsDiv.style.display = 'block';
+
+            hideLoading();
+        }
+
+        function loadData() {
+            showLoading();
+            fetch('/load_data', {
+                method: 'POST'
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        showResults(`<p><strong>Success:</strong> ${data.message}</p>
+                                <p>Dataset shape: ${data.shape[0]} rows × ${data.shape[1]} columns</p>`);
+                    } else {
+                        showResults(`<p><strong>Error:</strong> ${data.message}</p>`, false);
+                    }
+                })
+                .catch(error => {
+                    showResults(`<p><strong>Error:</strong> ${error}</p>`, false);
+                });
+        }
+
+        function processData() {
+            showLoading();
+            fetch('/process_data', {
+                method: 'POST'
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        showResults(`<p><strong>Success:</strong> ${data.message}</p>
+                                <p>Processed dataset shape: ${data.shape[0]} rows × ${data.shape[1]} columns</p>`);
+                    } else {
+                        showResults(`<p><strong>Error:</strong> ${data.message}</p>`, false);
+                    }
+                })
+                .catch(error => {
+                    showResults(`<p><strong>Error:</strong> ${error}</p>`, false);
+                });
+        }
+
+        function trainModel() {
+            showLoading();
+            fetch('/train_model', {
+                method: 'POST'
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        showResults(`<p><strong>Success:</strong> ${data.message}</p>
+                                <p>Model accuracy: ${data.accuracy}</p>`);
+                    } else {
+                        showResults(`<p><strong>Error:</strong> ${data.message}</p>`, false);
+                    }
+                })
+                .catch(error => {
+                    showResults(`<p><strong>Error:</strong> ${error}</p>`, false);
+                });
+        }
+
+        function getResults() {
+            showLoading();
+            fetch('/get_results')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        let content = '<p><strong>Dataset Statistics:</strong></p><ul>';
+                        content += `<li>Total patients: ${data.stats.total_patients}</li>`;
+                        content += `<li>Number of features: ${data.stats.columns}</li>`;
+                        content += `<li>Missing values: ${data.stats.missing_values}</li>`;
+
+                        if (data.model_results.accuracy !== undefined) {
+                            content += `</ul><p><strong>Model Results:</strong></p><ul>`;
+                            content += `<li>Accuracy: ${data.model_results.accuracy}</li>`;
+                        }
+                        content += '</ul>';
+
+                        showResults(content);
+                    } else {
+                        showResults(`<p><strong>Error:</strong> ${data.message}</p>`, false);
+                    }
+                })
+                .catch(error => {
+                    showResults(`<p><strong>Error:</strong> ${error}</p>`, false);
+                });
+        }
+
+        function exportResults() {
+            showLoading();
+            window.location.href = '/export_results';
+            hideLoading();
+        }
+    </script>
+</body>
+
+</html>
